@@ -1,6 +1,8 @@
 import {expect} from 'chai';
 import {TCString, TCModel} from '../src';
-import {Segment} from '../src/model';
+import {Segment, Vector} from '../src/model';
+import {Base64Url, BitLength, IntEncoder} from '../src/encoder';
+import {DecodingError, EncodingError} from '../src/errors';
 import {TCModelFactory} from '@iabtechlabtcf/testing';
 
 describe('TCString', (): void => {
@@ -276,6 +278,81 @@ describe('TCString', (): void => {
     tcModel.publisherCustomLegitimateInterests.forEach((value: boolean, id: number): void => {
 
       expect(newModel.publisherCustomLegitimateInterests.has(id), `publisherCustomLegitimateInterests.has(${id})`).to.equal(value);
+
+    });
+
+  });
+
+  describe('repeated segments', (): void => {
+
+    const encodeSegment = (segment: Segment): string => TCString.encode(getTCModel(), {segments: [segment]});
+
+    it('should decode a core segment followed by one segment of each other type', (): void => {
+
+      const [core, vendorsDisclosed, vendorsAllowed, publisherTC] = [Segment.CORE, Segment.VENDORS_DISCLOSED, Segment.VENDORS_ALLOWED, Segment.PUBLISHER_TC].map(encodeSegment);
+      const decoded = TCString.decode([core, vendorsDisclosed, vendorsAllowed, publisherTC].join('.'));
+
+      const expectSameIds = (field: string, actual: Vector, expected: Vector): void => {
+
+        expect(expected.size, `${field} in its own segment`).to.be.above(0);
+        expect(Array.from(actual.values()), field).to.deep.equal(Array.from(expected.values()));
+
+      };
+
+      expectSameIds('vendorConsents', decoded.vendorConsents, TCString.decode(core).vendorConsents);
+      expectSameIds('vendorsDisclosed', decoded.vendorsDisclosed, TCString.decode(vendorsDisclosed).vendorsDisclosed);
+      expectSameIds('vendorsAllowed', decoded.vendorsAllowed, TCString.decode(vendorsAllowed).vendorsAllowed);
+      expectSameIds('publisherConsents', decoded.publisherConsents, TCString.decode(publisherTC).publisherConsents);
+
+    });
+
+    it('should throw an EncodingError when asked to encode a segment twice', (): void => {
+
+      const segments = [Segment.CORE, Segment.VENDORS_DISCLOSED, Segment.VENDORS_DISCLOSED];
+
+      expect((): string => TCString.encode(getTCModel(), {segments})).to.throw(EncodingError, 'Duplicate vendorsDisclosed segment');
+
+    });
+
+    it('should throw a DecodingError for a repeated core segment', (): void => {
+
+      const core = encodeSegment(Segment.CORE);
+
+      expect((): TCModel => TCString.decode(`${core}.${core}`)).to.throw(DecodingError, 'Duplicate core segment');
+
+    });
+
+    it('should throw a DecodingError for a repeated vendorsDisclosed segment', (): void => {
+
+      const core = encodeSegment(Segment.CORE);
+      const vendorsDisclosed = encodeSegment(Segment.VENDORS_DISCLOSED);
+
+      expect((): TCModel => TCString.decode(`${core}.${vendorsDisclosed}.${vendorsDisclosed}`)).to.throw(DecodingError, 'Duplicate vendorsDisclosed segment');
+
+    });
+
+    it('should leave a passed-in model unchanged when a segment repeats', (): void => {
+
+      const core = encodeSegment(Segment.CORE);
+      const vendorsDisclosed = encodeSegment(Segment.VENDORS_DISCLOSED);
+      const tcModel = new TCModel();
+
+      expect(TCString.decode(core).vendorConsents.size, 'vendor consents in the core segment').to.be.above(0);
+      expect((): TCModel => TCString.decode(`${core}.${vendorsDisclosed}.${vendorsDisclosed}`, tcModel)).to.throw(DecodingError);
+      expect(tcModel.vendorConsents.size).to.equal(0);
+      expect(tcModel.vendorsDisclosed.size).to.equal(0);
+
+    });
+
+    it('should throw a DecodingError for an unknown segment type before decoding any segment', (): void => {
+
+      const core = encodeSegment(Segment.CORE);
+      const segmentType4 = Base64Url.encode(IntEncoder.encode(4, BitLength.segmentType));
+      const tcModel = new TCModel();
+
+      expect(TCString.decode(core).vendorConsents.size, 'vendor consents in the core segment').to.be.above(0);
+      expect((): TCModel => TCString.decode(`${core}.${segmentType4}`, tcModel)).to.throw(DecodingError, 'Unknown segment type 4');
+      expect(tcModel.vendorConsents.size).to.equal(0);
 
     });
 

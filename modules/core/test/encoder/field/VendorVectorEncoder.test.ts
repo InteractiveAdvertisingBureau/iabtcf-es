@@ -1,7 +1,9 @@
-import {VendorVectorEncoder, VectorEncodingType} from '../../../src/encoder/field';
+import {VendorVectorEncoder, VectorEncodingType, IntEncoder} from '../../../src/encoder/field';
 import {expect} from 'chai';
 import {BitLength} from '../../../src/encoder';
+import {DecodingError} from '../../../src/errors';
 import {Vector} from '../../../src/model';
+import {MAX_VENDOR_ID, VendorEntry, encodeVendorEntries} from './encodeVendorEntries';
 
 describe('encoder/field->VendorVectorEncoder', (): void => {
 
@@ -283,6 +285,92 @@ describe('encoder/field->VendorVectorEncoder', (): void => {
       vector.forEach((value: boolean, id: number): void => {
 
         expect(decodedVector.has(id)).to.equal(value);
+
+      });
+
+    });
+
+    describe('range entry limits', (): void => {
+
+      const encodeRanges = (maxId: number, entries: VendorEntry[]): string =>
+        IntEncoder.encode(maxId, BitLength.maxId) + String(VectorEncodingType.RANGE) + encodeVendorEntries(entries);
+
+      it('should decode a single range covering 1 to 65535', (): void => {
+
+        const decodedVector = VendorVectorEncoder.decode(encodeRanges(MAX_VENDOR_ID, [[1, MAX_VENDOR_ID]]));
+
+        expect(decodedVector.size).to.equal(MAX_VENDOR_ID);
+        expect(decodedVector.maxId).to.equal(MAX_VENDOR_ID);
+
+      });
+
+      it('should decode ranges and single ids that together cover exactly maxId ids', (): void => {
+
+        const decodedVector = VendorVectorEncoder.decode(encodeRanges(10, [[1, 4], [5], [6, 10]]));
+
+        expect(decodedVector.size).to.equal(10);
+        expect(decodedVector.maxId).to.equal(10);
+
+      });
+
+      it('should throw a DecodingError for repeated ranges', (): void => {
+
+        const encoded = encodeRanges(10, [[1, MAX_VENDOR_ID], [1, MAX_VENDOR_ID], [1, MAX_VENDOR_ID]]);
+
+        expect((): Vector => VendorVectorEncoder.decode(encoded)).to.throw(DecodingError, 'Vendor entries expand to more than 65535 ids in total');
+
+      });
+
+      it('should throw a DecodingError when a single id takes the total past 65535 ids', (): void => {
+
+        const encoded = encodeRanges(MAX_VENDOR_ID, [[1, MAX_VENDOR_ID], [1]]);
+
+        expect((): Vector => VendorVectorEncoder.decode(encoded)).to.throw(DecodingError, 'Vendor entries expand to more than 65535 ids in total');
+
+      });
+
+      it('should not let a range that ends before it starts lower the total', (): void => {
+
+        const encoded = encodeRanges(MAX_VENDOR_ID, [[1, MAX_VENDOR_ID], [MAX_VENDOR_ID, 1], [1]]);
+
+        expect((): Vector => VendorVectorEncoder.decode(encoded)).to.throw(DecodingError, 'Vendor entries expand to more than 65535 ids in total');
+
+      });
+
+      describe('irregular entries', (): void => {
+
+        it('should decode overlapping entries that cover more ids than maxId', (): void => {
+
+          const decodedVector = VendorVectorEncoder.decode(encodeRanges(10, [[1, 8], [5, 10], [3]]));
+
+          expect(Array.from(decodedVector.values())).to.deep.equal([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+
+        });
+
+        it('should decode ranges past maxId', (): void => {
+
+          const decodedVector = VendorVectorEncoder.decode(encodeRanges(10, [[8, 12], [100, 101]]));
+
+          expect(Array.from(decodedVector.values())).to.deep.equal([8, 9, 10, 11, 12, 100, 101]);
+          expect(decodedVector.maxId).to.equal(101);
+
+        });
+
+        it('should skip a range that ends before it starts', (): void => {
+
+          const decodedVector = VendorVectorEncoder.decode(encodeRanges(10, [[8, 3], [2]]));
+
+          expect(Array.from(decodedVector.values())).to.deep.equal([2]);
+
+        });
+
+        it('should decode a range entry that starts and ends on the same id', (): void => {
+
+          const decodedVector = VendorVectorEncoder.decode(encodeRanges(10, [[7, 7]]));
+
+          expect(Array.from(decodedVector.values())).to.deep.equal([7]);
+
+        });
 
       });
 
