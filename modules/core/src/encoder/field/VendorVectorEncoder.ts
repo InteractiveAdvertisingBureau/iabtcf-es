@@ -8,6 +8,8 @@ import {DecodingError} from '../../errors/index.js';
 
 export class VendorVectorEncoder {
 
+  public static readonly maxExpandedVendorIds = 2 ** BitLength.vendorId - 1;
+
   public static encode(value: Vector): string {
 
     // collectors for range encoding
@@ -141,6 +143,8 @@ export class VendorVectorEncoder {
 
       index += BitLength.numEntries;
 
+      let expandedVendorIds = 0;
+
       // loop through each group of entries
       for (let i = 0; i < numEntries; i ++) {
 
@@ -157,23 +161,29 @@ export class VendorVectorEncoder {
 
         index += BitLength.vendorId;
 
+        let lastId = firstId;
+
         // if it's a range, the next set of bits is the second id
         if (isIdRange) {
 
-          const secondId: number = IntEncoder.decode(value.substr(index, BitLength.vendorId), BitLength.vendorId);
+          lastId = IntEncoder.decode(value.substr(index, BitLength.vendorId), BitLength.vendorId);
 
           index += BitLength.vendorId;
 
-          // we'll need to set or unset all the vendor ids between the first and second
-          for (let j = firstId; j <= secondId; j++) {
+        }
 
-            vector.set(j);
+        expandedVendorIds += Math.max(lastId - firstId + 1, 0);
 
-          }
+        if (expandedVendorIds > VendorVectorEncoder.maxExpandedVendorIds) {
 
-        } else {
+          throw new DecodingError(`Vendor entries expand to more than ${VendorVectorEncoder.maxExpandedVendorIds} ids in total`);
 
-          vector.set(firstId);
+        }
+
+        // we'll need to set or unset all the vendor ids between the first and second
+        for (let j = firstId; j <= lastId; j++) {
+
+          vector.set(j);
 
         }
 
