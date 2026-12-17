@@ -3,6 +3,7 @@
   "version": "1.5.22",
   "description": "Official compliant tool suite for implementing the iab. Transparency and Consent Framework (TCF).",
   "private": true,
+  "packageManager": "yarn@1.22.22",
   "workspaces": [
     "modules/core",
     "modules/testing",
