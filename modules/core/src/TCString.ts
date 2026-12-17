@@ -9,6 +9,7 @@ import {
 
 import {Segment, SegmentIDs} from './model/index.js';
 import {IntEncoder} from './encoder/field/IntEncoder.js';
+import {DecodingError, EncodingError} from './errors/index.js';
 import {TCModel} from './TCModel.js';
 
 /**
@@ -35,6 +36,14 @@ export class TCString {
        * If they pass in a special segment sequence.
        */
     if (Array.isArray(options?.segments)) {
+
+      const duplicateSegment = options.segments.find((segment: Segment, i: number): boolean => options.segments.indexOf(segment) !== i);
+
+      if (duplicateSegment) {
+
+        throw new EncodingError(`Duplicate ${duplicateSegment} segment`);
+
+      }
 
       sequence = options.segments;
 
@@ -75,17 +84,9 @@ export class TCString {
   public static decode(encodedTCString: string, tcModel?: TCModel): TCModel {
 
     const segments: string[] = encodedTCString.split('.');
-    const len: number = segments.length;
+    const segmentTypes: string[] = [];
 
-    if (!tcModel) {
-
-      tcModel = new TCModel();
-
-    }
-
-    for (let i = 0; i < len; i ++) {
-
-      const segString: string = segments[i];
+    segments.forEach((segString: string): void => {
 
       /**
        * first char will contain 6 bits, we only need the first 3. In version 1
@@ -96,11 +97,36 @@ export class TCString {
        */
       const firstChar: string = Base64Url.decode(segString.charAt(0));
       const segTypeBits: string = firstChar.substr(0, BitLength.segmentType);
-      const segment = SegmentIDs.ID_TO_KEY[IntEncoder.decode(segTypeBits, BitLength.segmentType).toString()];
+      const segmentTypeId: number = IntEncoder.decode(segTypeBits, BitLength.segmentType);
+      const segmentType: string | undefined = SegmentIDs.ID_TO_KEY[segmentTypeId];
 
-      SegmentEncoder.decode(segString, tcModel, segment);
+      if (segmentType === undefined) {
+
+        throw new DecodingError(`Unknown segment type ${segmentTypeId}`);
+
+      }
+
+      if (segmentTypes.includes(segmentType)) {
+
+        throw new DecodingError(`Duplicate ${segmentType} segment`);
+
+      }
+
+      segmentTypes.push(segmentType);
+
+    });
+
+    if (!tcModel) {
+
+      tcModel = new TCModel();
 
     }
+
+    segments.forEach((segString: string, i: number): void => {
+
+      SegmentEncoder.decode(segString, tcModel, segmentTypes[i]);
+
+    });
 
     return tcModel;
 

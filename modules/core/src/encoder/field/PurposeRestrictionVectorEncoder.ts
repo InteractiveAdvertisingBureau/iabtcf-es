@@ -1,10 +1,17 @@
 import {BitLength} from '../BitLength.js';
 import {BooleanEncoder} from './BooleanEncoder.js';
-import {DecodingError} from '../../errors/index.js';
+import {DecodingError, EncodingError} from '../../errors/index.js';
 import {IntEncoder} from './IntEncoder.js';
+import {VendorVectorEncoder} from './VendorVectorEncoder.js';
 import {PurposeRestrictionVector, PurposeRestriction} from '../../model/index.js';
 
 export class PurposeRestrictionVectorEncoder {
+
+  private static readonly numTcfPurposes = 11;
+
+  private static readonly maxTotalRestrictedVendorIds = PurposeRestrictionVectorEncoder.numTcfPurposes * VendorVectorEncoder.maxExpandedVendorIds;
+
+  private static readonly tooManyRestrictedVendorIdsMessage = `Publisher restrictions expand to more than ${PurposeRestrictionVectorEncoder.maxTotalRestrictedVendorIds} vendor ids in total`;
 
   public static encode(prVector: PurposeRestrictionVector): string {
 
@@ -29,6 +36,8 @@ export class PurposeRestrictionVectorEncoder {
         return vendorId;
 
       };
+
+      let totalRestrictedVendorIds = 0;
 
       // create each restriction group
       prVector.getRestrictions().forEach((purpRestriction: PurposeRestriction): void => {
@@ -81,6 +90,14 @@ export class PurposeRestrictionVectorEncoder {
 
             }
 
+            totalRestrictedVendorIds += vendorId - startId + 1;
+
+            if (totalRestrictedVendorIds > PurposeRestrictionVectorEncoder.maxTotalRestrictedVendorIds) {
+
+              throw new EncodingError(PurposeRestrictionVectorEncoder.tooManyRestrictedVendorIdsMessage);
+
+            }
+
             // reset the startId so we grab the next id in the list
             startId = 0;
 
@@ -111,6 +128,8 @@ export class PurposeRestrictionVectorEncoder {
 
     index += BitLength.numRestrictions;
 
+    let totalRestrictedVendorIds = 0;
+
     for (let i = 0; i < numRestrictions; i++) {
 
       // First is purpose ID
@@ -133,9 +152,11 @@ export class PurposeRestrictionVectorEncoder {
         const startOrOnlyVendorId: number = IntEncoder.decode(encodedString.substr(index, BitLength.vendorId), BitLength.vendorId);
         index += BitLength.vendorId;
 
+        let endVendorId = startOrOnlyVendorId;
+
         if (isARange) {
 
-          const endVendorId: number = IntEncoder.decode(encodedString.substr(index, BitLength.vendorId), BitLength.vendorId);
+          endVendorId = IntEncoder.decode(encodedString.substr(index, BitLength.vendorId), BitLength.vendorId);
           index += BitLength.vendorId;
 
           if (endVendorId < startOrOnlyVendorId) {
@@ -144,15 +165,19 @@ export class PurposeRestrictionVectorEncoder {
 
           }
 
-          for ( let k: number = startOrOnlyVendorId; k <= endVendorId; k++) {
+        }
 
-            vector.add(k, purposeRestriction);
+        totalRestrictedVendorIds += endVendorId - startOrOnlyVendorId + 1;
 
-          }
+        if (totalRestrictedVendorIds > PurposeRestrictionVectorEncoder.maxTotalRestrictedVendorIds) {
 
-        } else {
+          throw new DecodingError(PurposeRestrictionVectorEncoder.tooManyRestrictedVendorIdsMessage);
 
-          vector.add(startOrOnlyVendorId, purposeRestriction);
+        }
+
+        for ( let k: number = startOrOnlyVendorId; k <= endVendorId; k++) {
+
+          vector.add(k, purposeRestriction);
 
         }
 
