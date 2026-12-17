@@ -64,31 +64,11 @@ jobs:
           git config user.email "mayank@iabtechlab.com"
           git config user.name "Mayank Mishra"
           yarn version --new-version $VERSION
+        env:
+          # Publish straight to "latest": trusted publishing (OIDC) cannot
+          # run `npm dist-tag add/rm`, so tags must be set at publish time.
+          NPM_PUBLISH_TAG: latest
 
-      - name: Assign latest tag to packages
-        if: ${{steps.check.outputs.version_changed == 'true'}}
-        run: | 
-          VERSION="${{ github.event.inputs.environment }}"
-          npm dist-tag add @iabtechlabtcf/cmpapi@$VERSION latest
-          npm dist-tag add @iabtechlabtcf/core@$VERSION latest
-          npm dist-tag add @iabtechlabtcf/stub@$VERSION latest
-          npm dist-tag add @iabtechlabtcf/cli@$VERSION latest
-          npm dist-tag add @iabtechlabtcf/testing@$VERSION latest
-          
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
-      - name: Remove next tag from packages
-        if: ${{steps.check.outputs.version_changed == 'true'}}
-        run: | 
-          VERSION="${{ github.event.inputs.environment }}"
-          npm dist-tag rm @iabtechlabtcf/cmpapi@$VERSION next
-          npm dist-tag rm @iabtechlabtcf/core@$VERSION next
-          npm dist-tag rm @iabtechlabtcf/stub@$VERSION next
-          npm dist-tag rm @iabtechlabtcf/cli@$VERSION next
-          npm dist-tag rm @iabtechlabtcf/testing@$VERSION next
-          
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
       - name: Commit and Push Changes
         if: ${{steps.check.outputs.version_changed == 'true'}}
         run: |

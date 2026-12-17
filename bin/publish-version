@@ -57,9 +57,14 @@ if [[ $? != 0 ]]; then
   exit 1
 fi
 
+# dist-tag to publish under; defaults to "next" for manual deploys.
+# The release workflow sets NPM_PUBLISH_TAG=latest so it needs no separate
+# dist-tag step (trusted publishing via OIDC cannot manage dist-tags).
+NPM_PUBLISH_TAG=${NPM_PUBLISH_TAG:-next}
+
 for pkg in ./modules/*; do
   if [[ -d $pkg ]]; then
-    npm publish --access public --tag next --provenance --registry https://registry.npmjs.org/ $pkg
+    npm publish --access public --tag "$NPM_PUBLISH_TAG" --provenance --registry https://registry.npmjs.org/ $pkg
   fi
 done
 
