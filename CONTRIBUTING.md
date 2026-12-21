@@ -1,53 +1,23 @@
-# Contribution
+# Contribution Terms (IPR)
 
-In order to contribute to the improvement of the project, below you will find the project development flow.
-Before being able to open a PR with changes to be applied or bug fixes to be solved, it is necessary to open an issue 
-and explain the reason and a possible solution. You can open each PR by forking the project and creating the PR directly from 
-your project to the project of our library.
+**Read this before filing any issues and Pull Requests..**
 
-Main rules:
-- Open issue
-- Create PR from forked project
-- Link your PR to the issue
+By submitting a contribution to this repository (including a pull request, issue, comment, or other material), you agree, on behalf of yourself and any entity you represent, that:
 
-## Development environment
+**(a) Copyright.** Your contribution is licensed to IAB Tech Lab under the license as described in LICENSE file in this repository. For example, it is Creative Commons Attribution 3.0 or 4.0 License for specifications and guidance documents and for software code in the repository, the Apache License 2.0, and may be used, modified, and made available to the public under that license.
 
-To ease local development you have to install these tools:
+**(b) Patents.** You grant IAB Tech Lab and each implementer of the this Specification and/or Software a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable license under any patent claims owned or controlled by you or your affiliates that are necessarily infringed by implementing the portions of the Specification that incorporate your contribution, to make, have made, use, sell, offer to sell, import, and otherwise distribute implementations of the Specification and /or Software. This license terminates as to any party that asserts a patent infringement claim against an implementation of the Specification.
 
-- [NodeJs v16.15.0](https://nodejs.org/it/)
-- [Yarn 1.22.17](https://yarnpkg.com/)
+**(c) Authority.** You have the right to submit the contribution and grant these licenses, including, if you are contributing on behalf of your employer, your employer's authorization.
 
-### Install dependencies
+**(d) IAB Tech Lab members.** If you are an IAB Tech Lab member, your contributions remain subject to the [IAB Tech Lab IPR Policy,](https://iabtechlab.com/ipr-iab-techlab/acknowledge-ipr/) which controls in the event of any conflict with these terms.
 
-To install dependencies, execute these commands:
-```sh
-yarn install
-```
+If you cannot agree to these terms, please do not submit a contribution and contact support@iabtechlab.com instead.
 
-### Test project
+Licensing of the repository:  Full terms are described in LICENSE
 
-To run tests, execute this command:
-```sh
-yarn test
-```
+**Do not file anything you consider confidential. This repository is public. Rate cards, deal terms, client names and inventory data filed here are public the moment you press submit. Anonymise your examples.**
 
-### Lint project
+## Code of conduct
 
-To lint the project files, execute this command:
-```sh
-yarn lint
-```
-
-### Compile and minify for production
-
-To create a production version, execute this command:
-```sh
-yarn build
-```
-
-## ESM - CJS
-
-This library is exported to support both ESM and CJS usage.
-To ensure a good output on ESM we need to add the extension on exports and imports with '.js'. 
-This is necessary and also recommended by Typescript maintainers to 
-generate code that works in environments where ESM can be used.
+Participation is governed by CODE_OF_CONDUCT.md. Debate the specification, not the people commenting on it.
