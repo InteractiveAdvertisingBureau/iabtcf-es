@@ -2,7 +2,7 @@ import {TCModel, PurposeRestriction, PurposeRestrictionVector, Vector, IdBoolTup
 
 import {CmpApiModel} from '../CmpApiModel.js';
 import {BooleanVector} from './BooleanVector.js';
-import {Restrictions} from './Restrictions.js';
+import {Restrictions, RestrictionPurposeFeatureCategories, restrictionBounds} from './Restrictions.js';
 import {Booleany} from './Booleany.js';
 import {Response} from './Response.js';
 import {EventStatus, CmpStatus} from '../status/index.js';
@@ -146,7 +146,21 @@ export class TCData extends Response {
         // vendors restrictions
         purpRestrictions.getRestrictions(vendorId).forEach((pRestrict: PurposeRestriction): void => {
 
-          const strPurpId = pRestrict.purposeId.toString();
+          let strPurpId = '';
+
+          if (pRestrict.purposeId < restrictionBounds.reservedRangeStart) {
+
+            strPurpId = pRestrict.purposeId.toString();
+
+          } else if (pRestrict.purposeId > restrictionBounds.featureRangeStart && pRestrict.purposeId < restrictionBounds.nextAvailFeatureId) { // features
+
+            strPurpId = RestrictionPurposeFeatureCategories[2] + ':' + (pRestrict.purposeId - restrictionBounds.featureRangeStart).toString();
+
+          } else if (pRestrict.purposeId > restrictionBounds.specialFeatureRangeStart && pRestrict.purposeId < restrictionBounds.nextAvailFeatureIdSpecialFeatureId) { // specialFeatures
+
+            strPurpId = RestrictionPurposeFeatureCategories[3] + ':' + (pRestrict.purposeId - restrictionBounds.specialFeatureRangeStart).toString();
+
+          }
 
           if (!retr[strPurpId]) {
 
