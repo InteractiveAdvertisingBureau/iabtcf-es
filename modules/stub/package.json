@@ -1,6 +1,6 @@
 {
   "name": "@iabtechlabtcf/stub",
-  "version": "1.5.21",
+  "version": "1.5.23",
   "description": "CMP API Stub code",
   "author": "Mayank Mishra <mayank@iabtechlab.com>",
   "homepage": "https://iabtcf.com/",
@@ -13,7 +13,9 @@
     "preversion": "echo 'woops I think you meant to go to the root' && exit 1",
     "build": "rm -rf lib && mkdir lib ; babel src/stub.js | terser -m -c -o lib/stub.js",
     "build-dev": "rm -rf lib && ln -s src lib",
-    "lint": "exit 0"
+    "lint": "exit 0",
+    "test": "mocha test/*.test.js",
+    "test-ci": "yarn test"
   },
   "devDependencies": {
     "@babel/cli": "^7.7.5",
