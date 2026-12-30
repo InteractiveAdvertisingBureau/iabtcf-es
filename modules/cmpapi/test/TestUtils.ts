@@ -7,6 +7,7 @@ import {PurposeRestriction, TCString, Vector} from '@iabtechlabtcf/core';
 import {TCData} from '../src/response/TCData';
 import {expect} from 'chai';
 import {makeRandomInt} from '@iabtechlabtcf/testing';
+import {RestrictionPurposeFeatureCategories, restrictionBounds} from '../src/response/Restrictions';
 
 export class TestUtils {
 
@@ -97,7 +98,18 @@ export class TestUtils {
 
       purposeIds.forEach((purposeId: number): void => {
 
-        const strPurposeID = purposeId.toString();
+        let strPurposeID = purposeId.toString();
+
+        if (purposeId > restrictionBounds.featureRangeStart && purposeId < restrictionBounds.nextAvailFeatureId) { // features
+
+          strPurposeID = RestrictionPurposeFeatureCategories[2] + ':' + (purposeId - restrictionBounds.featureRangeStart).toString();
+
+        } else if (purposeId > restrictionBounds.specialFeatureRangeStart && purposeId < restrictionBounds.nextAvailFeatureIdSpecialFeatureId) { // specialFeatures
+
+          strPurposeID = RestrictionPurposeFeatureCategories[3] + ':' + (purposeId - restrictionBounds.specialFeatureRangeStart).toString();
+
+        }
+
         const purposeVector: string = restrictions[strPurposeID] as string;
         expect(typeof purposeVector, `restrictions[${strPurposeID}]`).to.equal('string');
         expect(purposeVector.length, 'Restrictions keys length').to.equal(maxVendorId);
@@ -174,11 +186,22 @@ export class TestUtils {
     if (tcModel.publisherRestrictions.numRestrictions) {
 
       expect(tcData.publisher.restrictions, 'tcData.publisher.restrictions').not.to.be.undefined;
+
       tcModel.publisherRestrictions.getRestrictions().forEach((purpRestriction: PurposeRestriction): void => {
 
-        const strPurpId = purpRestriction.purposeId.toString();
+        let strPurpId = purpRestriction.purposeId.toString();
 
-        expect(tcData.publisher.restrictions[purpRestriction.purposeId.toString()], `tcData.publisher.restrictions[${strPurpId}]`).not.to.be.undefined;
+        if (purpRestriction.purposeId > restrictionBounds.featureRangeStart && purpRestriction.purposeId < restrictionBounds.nextAvailFeatureId) { // features
+
+          strPurpId = RestrictionPurposeFeatureCategories[2] + ':' + (purpRestriction.purposeId - restrictionBounds.featureRangeStart).toString();
+
+        } else if (purpRestriction.purposeId > restrictionBounds.specialFeatureRangeStart && purpRestriction.purposeId < restrictionBounds.nextAvailFeatureIdSpecialFeatureId) { // specialFeatures
+
+          strPurpId = RestrictionPurposeFeatureCategories[3] + ':' + (purpRestriction.purposeId - restrictionBounds.specialFeatureRangeStart).toString();
+
+        }
+
+        expect(tcData.publisher.restrictions[strPurpId], `tcData.publisher.restrictions[${strPurpId}]`).not.to.be.undefined;
 
         tcModel.publisherRestrictions.getVendors(purpRestriction).forEach((vendorId: number): void => {
 

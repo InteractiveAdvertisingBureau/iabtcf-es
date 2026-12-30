@@ -56,7 +56,19 @@ describe('response->TCData', (): void => {
 
     for (let i =1; i <= vendorLength; i++) {
 
-      tcModel.publisherRestrictions.add(i, new PurposeRestriction(makeRandomInt(1, 12), makeRandomInt(0, 2)));
+      if (i % 20 === 0) {
+
+        tcModel.publisherRestrictions.add(i, new PurposeRestriction(35, 0));
+
+      } else if (i % 30 === 0) {
+
+        tcModel.publisherRestrictions.add(i, new PurposeRestriction(50, 0));
+
+      } else {
+
+        tcModel.publisherRestrictions.add(i, new PurposeRestriction(makeRandomInt(1, 12), makeRandomInt(0, 2)));
+
+      }
 
     }
 

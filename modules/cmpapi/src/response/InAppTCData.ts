@@ -1,12 +1,6 @@
-import {IdBoolTuple, PurposeRestriction, PurposeRestrictionVector, RestrictionType, Vector} from '@iabtechlabtcf/core';
-import {Restrictions} from './Restrictions.js';
+import {IdBoolTuple, PurposeRestriction, PurposeRestrictionVector, Vector} from '@iabtechlabtcf/core';
+import {Restrictions, RestrictionPurposeFeatureCategories, restrictionBounds} from './Restrictions.js';
 import {TCData} from './TCData.js';
-
-// eslint-disable-next-line no-unused-vars
-interface VendorIdRestrictionType {
-  vendorId: number;
-  restrictionType: RestrictionType;
-}
 
 /**
  * InAppTCData response builder
@@ -57,7 +51,19 @@ export class InAppTCData extends TCData {
        */
       purpRestrictions.getRestrictions().forEach((pRestrict: PurposeRestriction): void => {
 
-        retr[pRestrict.purposeId.toString()] = '_'.repeat(maxVendorId);
+        if (pRestrict.purposeId < restrictionBounds.reservedRangeStart) {
+
+          retr[pRestrict.purposeId.toString()] = '_'.repeat(maxVendorId);
+
+        } else if (pRestrict.purposeId > restrictionBounds.featureRangeStart && pRestrict.purposeId < restrictionBounds.nextAvailFeatureId) { // features
+
+          retr[RestrictionPurposeFeatureCategories[2] + ':' + (pRestrict.purposeId - restrictionBounds.featureRangeStart).toString()] = '_'.repeat(maxVendorId);
+
+        } else if (pRestrict.purposeId > restrictionBounds.specialFeatureRangeStart && pRestrict.purposeId < restrictionBounds.nextAvailFeatureIdSpecialFeatureId) { // specialFeatures
+
+          retr[RestrictionPurposeFeatureCategories[3] + ':' + (pRestrict.purposeId - restrictionBounds.specialFeatureRangeStart).toString()] = '_'.repeat(maxVendorId);
+
+        }
 
       });
 
@@ -74,12 +80,27 @@ export class InAppTCData extends TCData {
         purpRestrictions.getRestrictions(vendorId).forEach((pRestrict: PurposeRestriction): void => {
 
           const strType = pRestrict.restrictionType.toString();
-          const strPurp = pRestrict.purposeId.toString();
+
+          let strPurpId = '';
+
+          if (pRestrict.purposeId < restrictionBounds.reservedRangeStart) {
+
+            strPurpId = pRestrict.purposeId.toString();
+
+          } else if (pRestrict.purposeId > restrictionBounds.featureRangeStart && pRestrict.purposeId < restrictionBounds.nextAvailFeatureId) { // features
+
+            strPurpId = RestrictionPurposeFeatureCategories[2] + ':' + (pRestrict.purposeId - restrictionBounds.featureRangeStart).toString();
+
+          } else if (pRestrict.purposeId > restrictionBounds.specialFeatureRangeStart && pRestrict.purposeId < restrictionBounds.nextAvailFeatureIdSpecialFeatureId) { // specialFeatures
+
+            strPurpId = RestrictionPurposeFeatureCategories[3] + ':' + (pRestrict.purposeId - restrictionBounds.specialFeatureRangeStart).toString();
+
+          }
 
           // insert the restriction type at the index of the vendor ID
-          const firstPart = retr[strPurp].substr(0, i);
-          const lastPart = retr[strPurp].substr(i + 1);
-          retr[strPurp] = firstPart + strType + lastPart;
+          const firstPart = retr[strPurpId].substr(0, i);
+          const lastPart = retr[strPurpId].substr(i + 1);
+          retr[strPurpId] = firstPart + strType + lastPart;
 
         });
 

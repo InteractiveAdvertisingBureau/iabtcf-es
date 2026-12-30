@@ -47,9 +47,22 @@ export class PurposeRestrictionVector extends Cloneable<PurposeRestrictionVector
            * if it isn't even listed as one of the purposes the vendor uses,
            * then there is no reason to encode the value so check both arrays
            * to see if it exists.  If it does then we can restrict it.
+           * To support features and special features, check for features or
+           * special features declared on purposeId, if it is simply return true.
+           *
+           * reservedRangeStart = 0b010000
+           * featureRangeStart =  0b100000
+           * nextAvailFeatureId = 0b100101
+           * specialFeatureRangeStart = 0b110000
+           * nextAvailFeatureIdSpecialFeatureId = 0b110011
            */
 
-          result = (vendor.legIntPurposes.includes(purposeId) || vendor.purposes.includes(purposeId));
+          result = purposeId < 0b010000 ?
+            (vendor.legIntPurposes.includes(purposeId) || vendor.purposes.includes(purposeId)) :
+            purposeId > 0b100000 && purposeId < 0b100101 ? vendor.features.includes(purposeId - 0b100000) :
+              purposeId > 0b110000 && purposeId < 0b110011 ? vendor.specialFeatures.includes(purposeId - 0b110000) : false;
+
+          // console.log("Debug .add: ", purposeId, result);
 
         } else if (vendor.flexiblePurposes.length) {
 
